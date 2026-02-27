@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getDemoBySlug } from "@/lib/demos-registry";
 import { Badge } from "@/components/ui/badge";
-import { InteractiveGlobe, DEFAULT_WAYPOINTS } from "@/components/demos/interactive-globe/InteractiveGlobe";
+import { InteractiveGlobe, DEFAULT_WAYPOINTS } from "@/components/demos/interactive-globe";
+import type { AttackOrigin } from "@/components/demos/interactive-globe";
 
 export default function InteractiveGlobePage() {
   const demo = getDemoBySlug("interactive-globe")!;

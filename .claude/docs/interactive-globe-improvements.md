@@ -122,16 +122,16 @@
 
 ---
 
-### Fase 4 — Performance do Loop de Rendering 🔴 PENDENTE
+### Fase 4 — Performance do Loop de Rendering ✅ CONCLUÍDA (2026-02-27)
 
-> Itens identificados na revisão pós-implementação (2026-02-27). Dois deles são críticos e causam trabalho redundante em todos os frames.
+> Otimizações críticas que eliminam recálculos desnecessários a 60 fps. Impacto massivo em CPU, especialmente no modo `live-attack`.
 
-| # | Problema | Solução | Impacto | Complexidade |
-|---|---|---|---|---|
-| 4.1 | `topojson.feature()` e `.mesh()` são chamados dentro de `draw()`, recalculando objetos estáticos a **60 fps** | Mover para um `useEffect` acionado quando `worldRef` é populado; armazenar em refs `landRef` e `bordersRef` | 🔴 Alto — elimina alocação de objetos GeoJSON a cada frame | Baixa |
-| 4.2 | `geoInterpolate()` e o array de 81 pontos do great-circle são recriados por ataque por frame. Com 8 ataques = ~650 interpolações desnecessárias/frame | Cache em `arcGeoDataRef: Map<string, { interpolate, gcPoints }>` atualizado quando a prop `attacks` mudar | 🔴 Alto — elimina o maior hotspot de CPU do modo `live-attack` | Baixa |
-| 4.3 | `d3geo.geoGraticule()()` — o graticule é estático mas recriado a cada frame | Calcular uma vez em um ref após o atlas carregar | 🟡 Médio | Baixa |
-| 4.4 | Três instâncias de `<InteractiveGlobe>` na mesma página executam `import("world-atlas/...")` independentemente. O módulo é deduplicado pelo bundler, mas o wrapping/parsing ocorre em cada instância | Criar `lib/worldAtlas.ts` com cache memoizado: `let cache: WorldAtlas \| null = null` | 🟡 Médio — TTI da segunda e terceira instância cai para zero | Baixa |
+| # | Problema | Solução | Impacto | Complexidade | Status |
+|---|---|---|---|---|---|
+| 4.1 | `topojson.feature()` e `.mesh()` são chamados dentro de `draw()`, recalculando objetos estáticos a **60 fps** | Mover para um `useEffect` acionado quando `worldRef` é populado; armazenar em refs `landRef` e `bordersRef` | 🔴 Alto — elimina alocação de objetos GeoJSON a cada frame | Baixa | ✅ |
+| 4.2 | `geoInterpolate()` e o array de 81 pontos do great-circle são recriados por ataque por frame. Com 8 ataques = ~650 interpolações desnecessárias/frame | Cache em `arcGeoDataRef: Map<string, { interpolate, gcPoints }>` atualizado quando a prop `attacks` mudar | 🔴 Alto — elimina o maior hotspot de CPU do modo `live-attack` | Baixa | ✅ |
+| 4.3 | `d3geo.geoGraticule()()` — o graticule é estático mas recriado a cada frame | Calcular uma vez em um ref após o atlas carregar | 🟡 Médio | Baixa | ✅ |
+| 4.4 | Três instâncias de `<InteractiveGlobe>` na mesma página executam `import("world-atlas/...")` independentemente. O módulo é deduplicado pelo bundler, mas o wrapping/parsing ocorre em cada instância | Criar `lib/worldAtlas.ts` com cache memoizado: `let cache: WorldAtlas \| null = null` | 🟡 Médio — TTI da segunda e terceira instância cai para zero | Baixa | ✅ |
 
 ---
 
@@ -139,14 +139,14 @@
 
 > Problemas de comportamento identificados na revisão. Nenhum é bloqueante, mas afetam corretude ou acessibilidade.
 
-| # | Problema | Solução | Impacto |
-|---|---|---|---|
-| 5.1 | `aria-label` lê `attacksRef.current.length` em render — como é ref (não state), o valor é o da inicialização e não atualiza quando a prop `attacks` muda | Usar `attacks.length` diretamente (a prop) | 🟡 Semântica incorreta |
-| 5.2 | `import("world-atlas/...")` sem `.catch` — se falhar, `isLoading` fica `true` para sempre e o componente exibe o spinner eternamente | Adicionar `.catch(() => setIsLoading(false))` | 🟡 Sem feedback de erro |
-| 5.3 | Tooltip pode sair do container em marcadores próximos às bordas do canvas — `top: y - 10` com `-translate-y-full` ultrapassa o topo | Clampar `x` e inverter direção do tooltip quando `y < 80` | 🟢 UX |
-| 5.4 | `focus:outline-none` remove o indicador de foco visual sem substituto — quem navega por teclado não vê qual elemento está ativo | Substituir por `focus-visible:ring-2 focus-visible:ring-blue-500` | 🟢 Acessibilidade |
-| 5.5 | O loop `requestAnimationFrame` continua rodando quando a aba está em background, consumindo CPU desnecessariamente | Pausar/retomar RAF com `document.addEventListener("visibilitychange", ...)` no mesmo `useEffect` do loop | 🟢 Performance passiva |
-| 5.6 | `arcPrevTRef` é indexado pela posição no array `attacks`. Se o array mudar de ordem ou tamanho, os índices ficam errados e splashes disparam no marcador errado | Substituir por `Map<string, number>` com chave `"${lat},${lon}"` | 🟢 Corretude |
+| # | Problema | Solução | Impacto | Status |
+|---|---|---|---|---|
+| 5.1 | `aria-label` lê `attacksRef.current.length` em render — como é ref (não state), o valor é o da inicialização e não atualiza quando a prop `attacks` muda | Usar `attacks.length` diretamente (a prop) | 🟡 Semântica incorreta | 🔴 |
+| 5.2 | `import("world-atlas/...")` sem `.catch` — se falhar, `isLoading` fica `true` para sempre e o componente exibe o spinner eternamente | Adicionar `.catch(() => setIsLoading(false))` | 🟡 Sem feedback de erro | ✅ |
+| 5.3 | Tooltip pode sair do container em marcadores próximos às bordas do canvas — `top: y - 10` com `-translate-y-full` ultrapassa o topo | Clampar `x` e inverter direção do tooltip quando `y < 80` | 🟢 UX | 🔴 |
+| 5.4 | `focus:outline-none` remove o indicador de foco visual sem substituto — quem navega por teclado não vê qual elemento está ativo | Substituir por `focus-visible:ring-2 focus-visible:ring-blue-500` | 🟢 Acessibilidade | 🔴 |
+| 5.5 | O loop `requestAnimationFrame` continua rodando quando a aba está em background, consumindo CPU desnecessariamente | Pausar/retomar RAF com `document.addEventListener("visibilitychange", ...)` no mesmo `useEffect` do loop | 🟢 Performance passiva | 🔴 |
+| 5.6 | `arcPrevTRef` é indexado pela posição no array `attacks`. Se o array mudar de ordem ou tamanho, os índices ficam errados e splashes disparam no marcador errado | Substituir por `Map<string, number>` com chave `"${lat},${lon}"` | 🟢 Corretude | 🔴 |
 
 ---
 
@@ -232,16 +232,13 @@ src/components/demos/interactive-globe/
 ## 4. Ordem de Execução Recomendada
 
 ```
-Fases 1–3 ✅ CONCLUÍDAS
-
-Fase 4 (executar em bloco — independentes entre si, alto impacto imediato)
-  → 4.1 Cache topojson  →  4.2 Cache geoInterpolate  →  4.3 Cache graticule  →  4.4 Singleton atlas
+Fases 1–4 ✅ CONCLUÍDAS (2026-02-27)
 
 Fase 5 (bugs pontuais — podem ser executados em qualquer ordem)
   → 5.1 aria-label  →  5.2 .catch atlas  →  5.3 Tooltip clamp
   → 5.4 focus-visible  →  5.5 visibilitychange  →  5.6 arcPrevTRef Map
 
-Fase 6 (modularização — executar após Fases 4 e 5 para não retrabalhar)
+Fase 6 (modularização — executar após Fase 5 para não retrabalhar)
   → 6.1 types/constants  →  6.2 worldAtlas + geo  →  6.3 drawHelpers
   → 6.4 drawDefault + drawLiveAttack  →  6.5–6.7 hooks
   → 6.8 sub-componentes UI  →  6.9 InteractiveGlobe thin  →  6.10 index.ts
